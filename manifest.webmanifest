@@ -1,0 +1,15 @@
+{
+  "name": "PrezzoGiusto — Calcolatore prezzi",
+  "short_name": "PrezzoGiusto",
+  "description": "Calcola il prezzo giusto dei tuoi prodotti con IVA e commissioni incluse, e scopri quanto ti resta di ogni vendita.",
+  "lang": "it",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F3EE",
+  "theme_color": "#14342B",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
