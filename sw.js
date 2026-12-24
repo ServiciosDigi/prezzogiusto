@@ -1,7 +1,7 @@
 // PrezzoGiusto: funziona anche senza connessione.
 // Rete prima (così gli aggiornamenti arrivano subito), copia locale se sei offline.
-const CACHE = 'prezzogiusto-v3';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'prezzogiusto-v4';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './extra.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
