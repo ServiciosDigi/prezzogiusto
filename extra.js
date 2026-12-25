@@ -9,9 +9,10 @@ const MOD = {
   etichette:{ic:'🏷️', t:'Etichette e Cartellini', d:'Cartellini con nome e prezzo, pronti da stampare.', h:'bc49612bc3cf27b5a9d819987c869ffdd4fc69b5eb555532edecb1d883c454fa'},
   scorte:   {ic:'📦', t:'Scorte e Lista della spesa', d:'Quanto materiale hai e cosa ricomprare.', h:'74b8f9f8e5ebeac3d7656a9bb685778e8ae26958398adb8c240e4e035cbfe280'},
 };
-const LINK = {"pro": "https://prezzogiusto-app.impultienda.ar/checkout?p=e758ac28-81db-4fb6-8b38-4be4b938726c", "vendi": "https://prezzogiusto-app.impultienda.ar/checkout?p=3a539842-2b63-478a-b1e6-b37d4d62194b", "ordini": "https://prezzogiusto-app.impultienda.ar/checkout?p=98ab381e-94fc-48dc-9021-a3cff2d815f3", "listino": "https://prezzogiusto-app.impultienda.ar/checkout?p=98ab381e-94fc-48dc-9021-a3cff2d815f3", "etichette": "https://prezzogiusto-app.impultienda.ar/checkout?p=98ab381e-94fc-48dc-9021-a3cff2d815f3", "scorte": "https://prezzogiusto-app.impultienda.ar/checkout?p=98ab381e-94fc-48dc-9021-a3cff2d815f3"};
-const KIT = ['ordini', 'listino', 'etichette', 'scorte'];  // si vendono insieme: un solo codice
-const NOME = (k) => k === 'ordini' ? 'Kit Ordini e Incassi' : MOD[k].t;
+const LINK = {"pro": "https://prezzogiusto-app.impultienda.ar/checkout?p=e758ac28-81db-4fb6-8b38-4be4b938726c", "vendi": "https://prezzogiusto-app.impultienda.ar/checkout?p=3a539842-2b63-478a-b1e6-b37d4d62194b", "ordini": "https://prezzogiusto-app.impultienda.ar/checkout?p=98ab381e-94fc-48dc-9021-a3cff2d815f3", "listino": "https://prezzogiusto-app.impultienda.ar/checkout?p=66347a9b-02dc-48e9-9f9e-3c263f565dbe", "etichette": "https://prezzogiusto-app.impultienda.ar/checkout?p=66347a9b-02dc-48e9-9f9e-3c263f565dbe", "scorte": "https://prezzogiusto-app.impultienda.ar/checkout?p=98ab381e-94fc-48dc-9021-a3cff2d815f3"};
+const PACK = {ordini:['Ordini, Incassi e Scorte', ['ordini', 'scorte']], listino:['Listino e Cartellini', ['listino', 'etichette']]};  // un codice attiva i due strumenti
+const NOME = (k) => PACK[k] ? PACK[k][0] : MOD[k].t;
+const inPack = (k) => Object.values(PACK).find((p) => p[1].includes(k));
 const PULITO = (s) => String(s || '').replace(/ \((esempio|copia)\)/g, '');
 const n = (v) => { let s = String(v ?? '').trim().replace(/[€\s]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); const x = parseFloat(s); return isFinite(x) ? x : 0; };
 const tondo = (x) => { let r = Math.ceil(x - 0.9) + 0.9; if (r < x - 1e-9) r += 1; return r; };
@@ -300,7 +301,7 @@ async function hash(s) { const b = await crypto.subtle.digest('SHA-256', new Tex
 async function attiva(cod) {
   const c = String(cod || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!c) return null;
   const h = await hash('pg:' + c), k = Object.keys(MOD).find((m) => MOD[m].h === h); if (!k) return null;
-  const x = X(); x.on[k] = 1; if (k === 'ordini') KIT.forEach((m) => { x.on[m] = 1; }); x.aperto = k === 'ordini' ? null : k; save(); return k;
+  const x = X(); x.on[k] = 1; if (PACK[k]) PACK[k][1].forEach((m) => { x.on[m] = 1; }); x.aperto = PACK[k] ? null : k; save(); return k;
 }
 const apriHash = async () => {
   const m = location.hash.match(/sblocca=([\w-]+)/i); if (!m) return;
@@ -322,7 +323,7 @@ view.addEventListener('click', async (e) => {
   switch (b.dataset.x) {
     case 'home': x.aperto = null; save(); go('extra'); return;
     case 'apri': x.aperto = b.dataset.v; save(); go('extra'); return;
-    case 'blocco': { const k = b.dataset.v, m = MOD[k]; openSheet(`<h3>${m.ic} ${m.t}</h3><p>${m.d}${KIT.includes(k) ? ' Fa parte del Kit Ordini e Incassi: 4 strumenti insieme.' : ''}</p>${LINK[k] ? `<a class="btn gold" style="display:grid;place-items:center;text-decoration:none;margin-bottom:10px" href="${LINK[k]}" target="_blank" rel="noopener">Scopri il prezzo</a>` : ''}<button class="btn ghost" data-m="close">Chiudi</button>`); return; }
+    case 'blocco': { const k = b.dataset.v, m = MOD[k]; openSheet(`<h3>${m.ic} ${m.t}</h3><p>${m.d}${inPack(k) ? ` Fa parte di «${inPack(k)[0]}»: 2 strumenti insieme.` : ''}</p>${LINK[k] ? `<a class="btn gold" style="display:grid;place-items:center;text-decoration:none;margin-bottom:10px" href="${LINK[k]}" target="_blank" rel="noopener">Scopri il prezzo</a>` : ''}<button class="btn ghost" data-m="close">Chiudi</button>`); return; }
     case 'codice': { const k = await attiva($('#xCod').value); toast(k ? NOME(k) + ' attivato ✓' : 'Codice non valido: controlla il PDF'); if (k) go('extra'); return; }
     case 'set': setPath(b.dataset.p, b.dataset.v); break;
     case 'copiaQta': { const p = prodDi(x.pro.prodId), c = calcola(p); copiaTesto(PULITO(p.nome) + '\n' + [1,5,10,25,50].map((q) => { const u = c.prezzo * (1 - (q === 1 ? 0 : n(x.pro.qta.sconti[q]) / 100)); return `${q} pz: ${eur(u)} l'uno (totale ${eur(u * q)})`; }).join('\n')); return; }
